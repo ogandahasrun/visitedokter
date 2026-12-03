@@ -97,6 +97,7 @@ $sql = "SELECT km.no_permintaan, km.no_rawat, km.tanggal as tgl_konsul,
                COALESCE(ki.diagnosa_awal, '-') as diagnosa_awal,
                COALESCE(b.nm_bangsal, poli.nm_poli, '-') as lokasi,
                COALESCE(k.kd_kamar, '') as kd_kamar,
+               (SELECT COUNT(*) FROM periksa_lab pl WHERE pl.no_rawat = km.no_rawat) as jml_lab,
                CASE 
                    WHEN jkm.no_permintaan IS NOT NULL THEN 1 
                    ELSE 0 
@@ -687,6 +688,45 @@ if ($res_konsul) {
             margin-right: 4px;
         }
 
+        .card-action-group {
+            display: flex;
+            gap: 8px;
+            align-items: stretch;
+        }
+        .card-action-group .btn-action-jawab {
+            flex: 1;
+        }
+        .btn-action-lab {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #bae6fd;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .btn-action-lab:hover {
+            background: #0284c7;
+            color: white;
+            border-color: #0284c7;
+        }
+        .btn-action-lab.no-lab {
+            background: #f1f5f9;
+            color: #64748b;
+            border-color: #cbd5e1;
+        }
+        .btn-action-lab.no-lab:hover {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
         .btn-action-jawab {
             width: 100%;
             display: flex;
@@ -766,6 +806,296 @@ if ($res_konsul) {
             background: #dcfce7;
             color: #15803d;
             border: 1px solid #bbf7d0;
+        }
+
+        .table-action-group {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .btn-table-lab {
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            border: 1px solid #bae6fd;
+            background: #e0f2fe;
+            color: #0369a1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+        .btn-table-lab:hover {
+            background: #0284c7;
+            color: white;
+            border-color: #0284c7;
+        }
+        .btn-table-lab.no-lab {
+            background: #f1f5f9;
+            color: #64748b;
+            border-color: #cbd5e1;
+        }
+        .btn-table-lab.no-lab:hover {
+            background: #e2e8f0;
+            color: #334155;
+        }
+        .lab-count-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            background: rgba(2, 132, 199, 0.15);
+            color: inherit;
+        }
+        .btn-table-lab:hover .lab-count-pill,
+        .btn-action-lab:hover .lab-count-pill {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .btn-inline-lab {
+            margin-left: auto;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #7dd3fc;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s;
+        }
+        .btn-inline-lab:hover {
+            background: #0284c7;
+            color: white;
+            border-color: #0284c7;
+        }
+
+        /* Modal Lab Styles */
+        #modalLab {
+            z-index: 1100;
+        }
+        .lab-modal-content {
+            max-width: 920px;
+        }
+        .lab-modal-title {
+            color: #0284c7;
+        }
+        .lab-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .lab-search-wrap {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+        .lab-search-wrap input {
+            width: 100%;
+            padding: 8px 12px 8px 34px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+            outline: none;
+        }
+        .lab-search-wrap input:focus {
+            border-color: #0284c7;
+            box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+        }
+        .lab-search-wrap svg {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+        }
+        .btn-refresh-lab {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-refresh-lab:hover {
+            background: #e2e8f0;
+        }
+        .lab-summary-strip {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+            font-size: 12px;
+        }
+        .lab-summary-chip {
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            color: #0369a1;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+        }
+        .lab-session-card {
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 16px;
+            background: white;
+        }
+        .lab-session-header {
+            background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+            padding: 10px 14px;
+            border-bottom: 1px solid #bae6fd;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .lab-session-time {
+            font-size: 13px;
+            font-weight: 800;
+            color: #0c4a6e;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .lab-session-meta {
+            font-size: 11px;
+            color: #475569;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+        }
+        .lab-exam-block {
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .lab-exam-block:last-child {
+            border-bottom: none;
+        }
+        .lab-exam-title {
+            background: #f8fafc;
+            padding: 8px 14px;
+            font-size: 12px;
+            font-weight: 800;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .lab-kat-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        .lab-table-wrap {
+            overflow-x: auto;
+        }
+        .lab-result-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .lab-result-table th {
+            background: #ffffff;
+            color: #64748b;
+            font-weight: 700;
+            padding: 7px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .lab-result-table td {
+            padding: 8px 12px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: top;
+            color: #1e293b;
+        }
+        .lab-result-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .lab-result-table tbody tr.row-abnormal-high {
+            background-color: #fef2f2;
+        }
+        .lab-result-table tbody tr.row-abnormal-low {
+            background-color: #eff6ff;
+        }
+        .lab-val-cell {
+            font-weight: 700;
+            white-space: pre-wrap;
+        }
+        .lab-val-high {
+            color: #dc2626;
+        }
+        .lab-val-low {
+            color: #2563eb;
+        }
+        .lab-flag-badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .lab-flag-high {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+        .lab-flag-low {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        .lab-flag-note {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .lab-loading-box, .lab-empty-box {
+            text-align: center;
+            padding: 36px 16px;
+            color: #64748b;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            font-size: 13px;
+        }
+        .lab-spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid #e2e8f0;
+            border-top-color: #0284c7;
+            border-radius: 50%;
+            animation: labSpin 0.8s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes labSpin {
+            to { transform: rotate(360deg); }
         }
 
         /* Modal Styles */
@@ -1253,13 +1583,19 @@ if ($res_konsul) {
                         </div>
                     <?php endif; ?>
 
-                    <button type="button" class="btn-action-jawab <?php echo $status_key; ?>" onclick='bukaModalJawab(<?php echo $json_konsul; ?>)'>
-                        <?php if ($k['sudah_dijawab']): ?>
-                            <span>✏️ Ubah / Perbarui Jawaban Konsultasi</span>
-                        <?php else: ?>
-                            <span>💬 Jawab Konsultasi Medik</span>
-                        <?php endif; ?>
-                    </button>
+                    <div class="card-action-group">
+                        <button type="button" class="btn-action-lab <?php echo ((int)$k['jml_lab'] > 0) ? '' : 'no-lab'; ?>" onclick='bukaModalLab(<?php echo $json_konsul; ?>)' title="Lihat hasil pemeriksaan laboratorium pasien">
+                            <span>🧪 Lab</span>
+                            <span class="lab-count-pill"><?php echo (int)$k['jml_lab']; ?></span>
+                        </button>
+                        <button type="button" class="btn-action-jawab <?php echo $status_key; ?>" onclick='bukaModalJawab(<?php echo $json_konsul; ?>)'>
+                            <?php if ($k['sudah_dijawab']): ?>
+                                <span>✏️ Ubah Jawaban</span>
+                            <?php else: ?>
+                                <span>💬 Jawab Konsultasi</span>
+                            <?php endif; ?>
+                        </button>
+                    </div>
                 </div>
             <?php endforeach; ?>
         </div>
@@ -1278,7 +1614,7 @@ if ($res_konsul) {
                         <th>Diagnosa & Permintaan Konsultasi</th>
                         <th>Jawaban Dokter Dikonsuli</th>
                         <th>Status</th>
-                        <th style="text-align:center; width: 120px;">Aksi</th>
+                        <th style="text-align:center; width: 175px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1340,9 +1676,14 @@ if ($res_konsul) {
                             </td>
                             <td><span class="badge-status <?php echo $badge_class; ?>"><?php echo $status_text; ?></span></td>
                             <td style="text-align:center;">
-                                <button type="button" class="btn-table-jawab <?php echo $status_key; ?>" onclick='bukaModalJawab(<?php echo $json_konsul; ?>)'>
-                                    <?php echo $k['sudah_dijawab'] ? '✏️ Edit' : '💬 Jawab'; ?>
-                                </button>
+                                <div class="table-action-group">
+                                    <button type="button" class="btn-table-lab <?php echo ((int)$k['jml_lab'] > 0) ? '' : 'no-lab'; ?>" onclick='bukaModalLab(<?php echo $json_konsul; ?>)' title="Cek hasil pemeriksaan laboratorium pasien">
+                                        🧪 Lab <span class="lab-count-pill"><?php echo (int)$k['jml_lab']; ?></span>
+                                    </button>
+                                    <button type="button" class="btn-table-jawab <?php echo $status_key; ?>" onclick='bukaModalJawab(<?php echo $json_konsul; ?>)'>
+                                        <?php echo $k['sudah_dijawab'] ? '✏️ Edit' : '💬 Jawab'; ?>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>
@@ -1378,6 +1719,9 @@ if ($res_konsul) {
             <div>Dokter Pemohon: <strong id="mdl_dokter_pemohon">-</strong></div>
             <div>Jenis Permintaan: <strong id="mdl_jenis_permintaan">-</strong></div>
             <div>Waktu Permintaan: <strong id="mdl_tanggal">-</strong></div>
+            <button type="button" class="btn-inline-lab" id="btnModalJawabLab" onclick="bukaLabDariModalJawab()">
+                🧪 Cek Hasil Lab
+            </button>
         </div>
 
         <!-- Banner Info Jika Sudah Pernah Dijawab -->
@@ -1452,6 +1796,52 @@ if ($res_konsul) {
                 </button>
             </div>
         </form>
+    </div>
+</div>
+
+<!-- Modal Hasil Pemeriksaan Laboratorium -->
+<div id="modalLab" class="modal">
+    <div class="modal-content lab-modal-content">
+        <button type="button" class="modal-close" onclick="tutupModalLab()">&times;</button>
+
+        <h3 class="modal-header-title lab-modal-title">🧪 Hasil Pemeriksaan Laboratorium</h3>
+        <p style="font-size: 12px; color: var(--gray); margin-bottom: 8px;">
+            Riwayat hasil pemeriksaan laboratorium pasien berdasarkan No. Rawat aktif
+        </p>
+
+        <!-- Ringkasan Pasien -->
+        <div class="patient-summary-box">
+            <div>Pasien: <strong id="lab_nama_pasien">-</strong></div>
+            <div>No. RM: <strong id="lab_no_rm">-</strong></div>
+            <div>No. Rawat: <strong id="lab_no_rawat" style="font-family:monospace;">-</strong></div>
+            <div>Lokasi: <strong id="lab_lokasi">-</strong></div>
+        </div>
+
+        <!-- Toolbar Pencarian & Muat Ulang -->
+        <div class="lab-toolbar">
+            <div class="lab-search-wrap">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+                <input type="text" id="labSearchInput" placeholder="Cari parameter lab (misal: Hemoglobin, Leukosit, GDS, Kreatinin)..." oninput="filterHasilLab()">
+            </div>
+            <button type="button" class="btn-refresh-lab" onclick="muatUlangHasilLab()">
+                🔄 Muat Ulang
+            </button>
+        </div>
+
+        <!-- Ringkasan Jumlah Hasil -->
+        <div id="labSummaryStrip" class="lab-summary-strip" style="display:none;"></div>
+
+        <!-- Konten Hasil Lab -->
+        <div id="labContentArea">
+            <div class="lab-loading-box">
+                <div class="lab-spinner"></div>
+                <div>Memuat hasil pemeriksaan laboratorium...</div>
+            </div>
+        </div>
+
+        <div class="modal-action-footer">
+            <button type="button" class="btn-cancel" onclick="tutupModalLab()">Tutup</button>
+        </div>
     </div>
 </div>
 
@@ -1601,8 +1991,32 @@ if ($res_konsul) {
 
     // Modal Logic
     const modalJawab = document.getElementById('modalJawab');
+    const modalLab = document.getElementById('modalLab');
+    let currentKonsulData = null;
+    let currentLabPatient = null;
+    let currentLabSessions = [];
+
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatTanggalOnlyIndo(dateStr) {
+        if (!dateStr) return '-';
+        const d = dateStr.split('-');
+        if (d.length === 3) {
+            return `${d[2]}/${d[1]}/${d[0]}`;
+        }
+        return dateStr;
+    }
 
     function bukaModalJawab(k) {
+        currentKonsulData = k;
         document.getElementById('mdl_no_permintaan').value = k.no_permintaan || '';
         document.getElementById('mdl_nama_pasien').textContent = k.nm_pasien || '-';
         document.getElementById('mdl_no_rm').textContent = k.no_rkm_medis || '-';
@@ -1611,6 +2025,12 @@ if ($res_konsul) {
         document.getElementById('mdl_dokter_pemohon').textContent = k.nm_dokter_pemohon || k.kd_dokter || '-';
         document.getElementById('mdl_jenis_permintaan').textContent = k.jenis_permintaan || '-';
         document.getElementById('mdl_tanggal').textContent = k.tgl_konsul ? formatTanggalIndo(k.tgl_konsul) : '-';
+
+        const btnInlineLab = document.getElementById('btnModalJawabLab');
+        if (btnInlineLab) {
+            const jmlLab = parseInt(k.jml_lab || 0, 10);
+            btnInlineLab.innerHTML = '🧪 Cek Hasil Lab (' + jmlLab + ')';
+        }
 
         // Detail Permintaan Pemohon
         currentDiagnosaPemohon = k.diagnosa_pemohon || '';
@@ -1653,14 +2073,274 @@ if ($res_konsul) {
 
     function tutupModalJawab() {
         modalJawab.style.display = 'none';
-        document.body.style.overflow = 'auto';
+        if (modalLab.style.display !== 'block') {
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    function bukaLabDariModalJawab() {
+        if (currentKonsulData) {
+            bukaModalLab(currentKonsulData);
+        }
+    }
+
+    function bukaModalLab(k) {
+        currentLabPatient = k;
+        currentLabSessions = [];
+
+        document.getElementById('lab_nama_pasien').textContent = k.nm_pasien || '-';
+        document.getElementById('lab_no_rm').textContent = k.no_rkm_medis || '-';
+        document.getElementById('lab_no_rawat').textContent = k.no_rawat || '-';
+        document.getElementById('lab_lokasi').textContent = (k.lokasi || '-') + (k.kd_kamar ? ' (' + k.kd_kamar + ')' : '');
+        document.getElementById('labSearchInput').value = '';
+
+        modalLab.style.display = 'block';
+        document.body.style.overflow = 'hidden';
+
+        loadHasilLab(k.no_rawat);
+    }
+
+    function tutupModalLab() {
+        modalLab.style.display = 'none';
+        if (modalJawab.style.display !== 'block') {
+            document.body.style.overflow = 'auto';
+        }
+    }
+
+    function muatUlangHasilLab() {
+        if (currentLabPatient && currentLabPatient.no_rawat) {
+            loadHasilLab(currentLabPatient.no_rawat);
+        }
+    }
+
+    function loadHasilLab(noRawat) {
+        const contentArea = document.getElementById('labContentArea');
+        const summaryStrip = document.getElementById('labSummaryStrip');
+        summaryStrip.style.display = 'none';
+        summaryStrip.innerHTML = '';
+
+        contentArea.innerHTML = `
+            <div class="lab-loading-box">
+                <div class="lab-spinner"></div>
+                <div>Memuat hasil pemeriksaan laboratorium...</div>
+            </div>
+        `;
+
+        fetch('get_hasil_lab.php?no_rawat=' + encodeURIComponent(noRawat), {
+            method: 'GET',
+            credentials: 'same-origin',
+            cache: 'no-store'
+        })
+            .then(function(response) {
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
+                return response.json();
+            })
+            .then(function(res) {
+                if (!res || res.status !== 'success') {
+                    contentArea.innerHTML = `
+                        <div class="lab-empty-box" style="color:#b91c1c; border-color:#fecaca; background:#fef2f2;">
+                            ⚠️ ${escapeHtml((res && res.message) ? res.message : 'Gagal memuat data laboratorium.')}
+                        </div>
+                    `;
+                    return;
+                }
+
+                currentLabSessions = Array.isArray(res.data) ? res.data : [];
+
+                if (!res.found || currentLabSessions.length === 0) {
+                    contentArea.innerHTML = `
+                        <div class="lab-empty-box">
+                            <div style="font-size:28px; margin-bottom:6px;">🧪</div>
+                            <strong style="color:#334155;">Belum Ada Hasil Pemeriksaan Laboratorium</strong>
+                            <p style="margin-top:4px; font-size:12px;">Tidak ditemukan catatan pemeriksaan lab untuk No. Rawat <code>${escapeHtml(noRawat)}</code>.</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                summaryStrip.style.display = 'flex';
+                summaryStrip.innerHTML = `
+                    <span class="lab-summary-chip">📅 ${res.total_sesi} Waktu Pemeriksaan</span>
+                    <span class="lab-summary-chip">📋 ${res.total_pemeriksaan} Jenis Pemeriksaan Lab</span>
+                `;
+
+                renderHasilLab(currentLabSessions, '');
+            })
+            .catch(function(err) {
+                contentArea.innerHTML = `
+                    <div class="lab-empty-box" style="color:#b91c1c; border-color:#fecaca; background:#fef2f2;">
+                        ⚠️ Terjadi kesalahan jaringan saat mengambil hasil laboratorium (${escapeHtml(err.message)}).
+                    </div>
+                `;
+            });
+    }
+
+    function klasifikasiKeteranganLab(ketRaw) {
+        const ket = (ketRaw || '').trim();
+        if (!ket) return { rowClass: '', valClass: '', badgeHtml: '<span style="color:#94a3b8;">-</span>' };
+
+        const upper = ket.toUpperCase();
+        if (upper === 'H' || upper === 'HH' || upper === 'T' || upper === 'TINGGI' || upper === 'HIGH' || upper.includes('KRITIS') || upper === '*') {
+            return {
+                rowClass: 'row-abnormal-high',
+                valClass: 'lab-val-high',
+                badgeHtml: `<span class="lab-flag-badge lab-flag-high">${escapeHtml(ket)}</span>`
+            };
+        }
+        if (upper === 'L' || upper === 'LL' || upper === 'R' || upper === 'RENDAH' || upper === 'LOW') {
+            return {
+                rowClass: 'row-abnormal-low',
+                valClass: 'lab-val-low',
+                badgeHtml: `<span class="lab-flag-badge lab-flag-low">${escapeHtml(ket)}</span>`
+            };
+        }
+        return {
+            rowClass: '',
+            valClass: '',
+            badgeHtml: `<span class="lab-flag-badge lab-flag-note">${escapeHtml(ket)}</span>`
+        };
+    }
+
+    function filterHasilLab() {
+        const keyword = (document.getElementById('labSearchInput').value || '').toLowerCase().trim();
+        renderHasilLab(currentLabSessions, keyword);
+    }
+
+    function renderHasilLab(sessions, keyword) {
+        const contentArea = document.getElementById('labContentArea');
+        if (!sessions || sessions.length === 0) return;
+
+        let html = '';
+        let totalMatchedSessions = 0;
+
+        sessions.forEach(function(session) {
+            const matchedExams = [];
+
+            (session.pemeriksaan || []).forEach(function(exam) {
+                const examTitleMatch = !keyword || (exam.nm_perawatan || '').toLowerCase().includes(keyword);
+                const items = exam.items || [];
+
+                if (!keyword || examTitleMatch) {
+                    matchedExams.push(exam);
+                } else {
+                    const filteredItems = items.filter(function(item) {
+                        const hay = ((item.pemeriksaan || '') + ' ' + (item.nilai || '') + ' ' + (item.keterangan || '')).toLowerCase();
+                        return hay.includes(keyword);
+                    });
+                    if (filteredItems.length > 0) {
+                        matchedExams.push({
+                            kd_jenis_prw: exam.kd_jenis_prw,
+                            nm_perawatan: exam.nm_perawatan,
+                            kategori: exam.kategori,
+                            items: filteredItems
+                        });
+                    }
+                }
+            });
+
+            if (matchedExams.length === 0) return;
+            totalMatchedSessions++;
+
+            const jamShort = session.jam ? String(session.jam).substring(0, 5) : '-';
+
+            html += `<div class="lab-session-card">`;
+            html += `
+                <div class="lab-session-header">
+                    <div class="lab-session-time">
+                        <span>📅 ${escapeHtml(formatTanggalOnlyIndo(session.tgl_periksa))}</span>
+                        <span>&bull;</span>
+                        <span>🕒 ${escapeHtml(jamShort)} WIB</span>
+                    </div>
+                    <div class="lab-session-meta">
+                        <span><strong>PJ Lab:</strong> ${escapeHtml(session.dokter_pj || '-')}</span>
+                        <span><strong>Perujuk:</strong> ${escapeHtml(session.dokter_perujuk || '-')}</span>
+                        <span><strong>Petugas:</strong> ${escapeHtml(session.petugas_lab || '-')}</span>
+                    </div>
+                </div>
+            `;
+
+            matchedExams.forEach(function(exam) {
+                html += `<div class="lab-exam-block">`;
+                html += `
+                    <div class="lab-exam-title">
+                        <span>🔬 ${escapeHtml(exam.nm_perawatan || exam.kd_jenis_prw)}</span>
+                        ${exam.kategori ? `<span class="lab-kat-badge">${escapeHtml(exam.kategori)}</span>` : ''}
+                    </div>
+                `;
+
+                if (!exam.items || exam.items.length === 0) {
+                    html += `<div style="padding:10px 14px; font-size:12px; color:#64748b; font-style:italic;">Detail hasil belum diinput pada template pemeriksaan.</div>`;
+                } else {
+                    html += `
+                        <div class="lab-table-wrap">
+                            <table class="lab-result-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:32%;">Pemeriksaan</th>
+                                        <th style="width:18%;">Hasil</th>
+                                        <th style="width:12%;">Satuan</th>
+                                        <th style="width:22%;">Nilai Rujukan</th>
+                                        <th style="width:16%;">Keterangan</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+
+                    exam.items.forEach(function(item) {
+                        const flag = klasifikasiKeteranganLab(item.keterangan);
+                        html += `
+                            <tr class="${flag.rowClass}">
+                                <td>${escapeHtml(item.pemeriksaan || '-')}</td>
+                                <td class="lab-val-cell ${flag.valClass}">${escapeHtml(item.nilai !== '' ? item.nilai : '-')}</td>
+                                <td>${escapeHtml(item.satuan !== '' ? item.satuan : '-')}</td>
+                                <td>${escapeHtml(item.nilai_rujukan !== '' ? item.nilai_rujukan : '-')}</td>
+                                <td>${flag.badgeHtml}</td>
+                            </tr>
+                        `;
+                    });
+
+                    html += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                }
+                html += `</div>`;
+            });
+
+            html += `</div>`;
+        });
+
+        if (totalMatchedSessions === 0) {
+            contentArea.innerHTML = `
+                <div class="lab-empty-box">
+                    Tidak ditemukan parameter laboratorium yang cocok dengan kata kunci "<strong>${escapeHtml(keyword)}</strong>".
+                </div>
+            `;
+        } else {
+            contentArea.innerHTML = html;
+        }
     }
 
     window.onclick = function(event) {
-        if (event.target === modalJawab) {
+        if (event.target === modalLab) {
+            tutupModalLab();
+        } else if (event.target === modalJawab) {
             tutupModalJawab();
         }
     };
+
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Escape') {
+            if (modalLab.style.display === 'block') {
+                tutupModalLab();
+            } else if (modalJawab.style.display === 'block') {
+                tutupModalJawab();
+            }
+        }
+    });
 
     // Auto-update clock
     setInterval(() => {
