@@ -82,10 +82,16 @@ if ($stmt_pegawai) {
     mysqli_stmt_close($stmt_pegawai);
 }
 
-// Ambil kd_dokter berdasarkan username yang login
+// Ambil kd_dokter & spesialisasi berdasarkan username yang login
 $kd_dokter = null;
 $nm_dokter_login = '';
-$query_dokter = "SELECT kd_dokter, nm_dokter FROM dokter WHERE kd_dokter = ? LIMIT 1";
+$kd_sps_dokter = '';
+$nm_sps_dokter = '';
+$is_dokter_anestesi = false;
+$query_dokter = "SELECT d.kd_dokter, d.nm_dokter, COALESCE(d.kd_sps, '') AS kd_sps, COALESCE(s.nm_sps, '') AS nm_sps
+                 FROM dokter d
+                 LEFT JOIN spesialis s ON d.kd_sps = s.kd_sps
+                 WHERE d.kd_dokter = ? LIMIT 1";
 $stmt_dokter = mysqli_prepare($koneksi, $query_dokter);
 if ($stmt_dokter) {
     mysqli_stmt_bind_param($stmt_dokter, "s", $username);
@@ -94,6 +100,9 @@ if ($stmt_dokter) {
     if ($row_dokter = mysqli_fetch_assoc($result_dokter)) {
         $kd_dokter = $row_dokter['kd_dokter'];
         $nm_dokter_login = $row_dokter['nm_dokter'];
+        $kd_sps_dokter = trim($row_dokter['kd_sps'] ?? '');
+        $nm_sps_dokter = trim($row_dokter['nm_sps'] ?? '');
+        $is_dokter_anestesi = (strtoupper($kd_sps_dokter) === 'ANE' || stripos($nm_sps_dokter, 'anestesi') !== false);
     } else {
         $kd_dokter = preg_match('/^[A-Za-z0-9_-]+$/', $username) ? $username : null;
     }

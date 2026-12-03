@@ -63,16 +63,23 @@ if ($is_super_admin) {
         mysqli_stmt_close($stmt2);
     }
 
-    // 3. Jadwal Operasi Hari Ini (Dokter)
-    $stmt3 = mysqli_prepare($koneksi, "SELECT COUNT(*) as total FROM booking_operasi WHERE tanggal = CURDATE() AND kd_dokter = ?");
-    if ($stmt3) {
-        mysqli_stmt_bind_param($stmt3, "s", $kd_dokter);
-        mysqli_stmt_execute($stmt3);
-        $res3 = mysqli_stmt_get_result($stmt3);
-        if ($row3 = mysqli_fetch_assoc($res3)) {
-            $count_operasi = (int)$row3['total'];
+    // 3. Jadwal Operasi Hari Ini (Dokter Anestesi melihat semua jadwal OK, Dokter lain sesuai kd_dokter operator)
+    if ($is_dokter_anestesi) {
+        $q3 = mysqli_query($koneksi, "SELECT COUNT(*) as total FROM booking_operasi WHERE tanggal = CURDATE()");
+        if ($q3) {
+            $count_operasi = (int)mysqli_fetch_assoc($q3)['total'];
         }
-        mysqli_stmt_close($stmt3);
+    } else {
+        $stmt3 = mysqli_prepare($koneksi, "SELECT COUNT(*) as total FROM booking_operasi WHERE tanggal = CURDATE() AND kd_dokter = ?");
+        if ($stmt3) {
+            mysqli_stmt_bind_param($stmt3, "s", $kd_dokter);
+            mysqli_stmt_execute($stmt3);
+            $res3 = mysqli_stmt_get_result($stmt3);
+            if ($row3 = mysqli_fetch_assoc($res3)) {
+                $count_operasi = (int)$row3['total'];
+            }
+            mysqli_stmt_close($stmt3);
+        }
     }
 
     // 4. Konsultasi Perawat (Dokter yang dikonsuli)
@@ -551,6 +558,8 @@ $tgl_indo = date('j') . ' ' . $bulan_list[(int)date('n')] . ' ' . date('Y');
             <div class="role-tag-row">
                 <?php if ($is_super_admin): ?>
                     <span class="role-badge admin">SUPER ADMIN</span>
+                <?php elseif ($is_dokter_anestesi): ?>
+                    <span class="role-badge dokter">DOKTER ANESTESI</span>
                 <?php else: ?>
                     <span class="role-badge dokter">DOKTER DPJP</span>
                 <?php endif; ?>
