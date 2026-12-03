@@ -62,6 +62,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['login'])) {
         exit();
     }
     
+    // Validasi verifikasi penjumlahan (human verification)
+    $captcha_input = trim($_POST['captcha_answer'] ?? '');
+    $expected_captcha = $_SESSION['captcha_answer'] ?? null;
+    unset($_SESSION['captcha_answer']); // Single-use agar tidak bisa dipakai ulang
+    
+    if ($expected_captcha === null || $captcha_input === '' || !ctype_digit($captcha_input) || (int)$captcha_input !== (int)$expected_captcha) {
+        $_SESSION['login_attempts'][] = $current_time;
+        error_log("Captcha verification failed for IP: " . $ip);
+        header('Location: login_view.php?error=invalid_captcha');
+        exit();
+    }
+    
     // Input validation and sanitization - simplified for debugging
     $username = trim($_POST['username'] ?? '');
     $password = $_POST['password'] ?? '';

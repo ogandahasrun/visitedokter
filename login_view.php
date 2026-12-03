@@ -4,6 +4,7 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: SAMEORIGIN');
 header('X-XSS-Protection: 1; mode=block');
 header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
 
 // Check if session is already started
 if (session_status() == PHP_SESSION_NONE) {
@@ -16,10 +17,28 @@ if (session_status() == PHP_SESSION_NONE) {
 // Set timezone Indonesia (Jakarta)
 date_default_timezone_set('Asia/Jakarta');
 
+// Handle AJAX refresh untuk verifikasi penjumlahan
+if (isset($_GET['refresh_captcha']) && $_GET['refresh_captcha'] === '1') {
+    $captcha_num1 = random_int(1, 10);
+    $captcha_num2 = random_int(1, 10);
+    $_SESSION['captcha_answer'] = $captcha_num1 + $captcha_num2;
+    header('Content-Type: application/json');
+    echo json_encode([
+        'num1' => $captcha_num1,
+        'num2' => $captcha_num2
+    ]);
+    exit();
+}
+
 // Generate CSRF token
 if (!isset($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
+
+// Generate verifikasi penjumlahan (human verification)
+$captcha_num1 = random_int(1, 10);
+$captcha_num2 = random_int(1, 10);
+$_SESSION['captcha_answer'] = $captcha_num1 + $captcha_num2;
 
 // Rate limiting check
 $max_attempts = 5;
@@ -38,10 +57,10 @@ $_SESSION['login_attempts'] = array_filter($_SESSION['login_attempts'], function
 
 $error = '';
 if (isset($_GET['error'])) {
-    $allowed_errors = ['invalid_credentials', 'too_many_attempts', 'invalid_token', 'timeout'];
-    $error_type = filter_var($_GET['error'], FILTER_SANITIZE_STRING);
+    $allowed_errors = ['invalid_credentials', 'too_many_attempts', 'invalid_token', 'timeout', 'invalid_captcha'];
+    $error_type = is_string($_GET['error']) ? $_GET['error'] : '';
     
-    if (in_array($error_type, $allowed_errors)) {
+    if (in_array($error_type, $allowed_errors, true)) {
         switch ($error_type) {
             case 'invalid_credentials':
                 $error = 'Username atau password salah. Silakan coba lagi.';
@@ -54,6 +73,9 @@ if (isset($_GET['error'])) {
                 break;
             case 'timeout':
                 $error = 'Sesi Anda telah berakhir karena tidak aktif. Silakan login kembali.';
+                break;
+            case 'invalid_captcha':
+                $error = 'Jawaban verifikasi penjumlahan salah. Silakan coba lagi.';
                 break;
         }
     }
@@ -275,6 +297,69 @@ $is_locked = count($_SESSION['login_attempts']) >= $max_attempts;
             color: var(--primary);
         }
 
+        /* Human Verification (Math Captcha) */
+        .captcha-row {
+            display: flex;
+            align-items: stretch;
+            gap: 10px;
+        }
+
+        .captcha-box {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: var(--primary-light);
+            border: 1.5px solid #bae6fd;
+            border-radius: var(--radius-md);
+            padding: 0 8px 0 14px;
+            min-height: 48px;
+            flex-shrink: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .captcha-question {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--primary-dark);
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .btn-refresh-captcha {
+            background: white;
+            border: 1px solid #bae6fd;
+            color: var(--primary-dark);
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            flex-shrink: 0;
+        }
+
+        .btn-refresh-captcha:hover, .btn-refresh-captcha:active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .btn-refresh-captcha.spinning svg {
+            transform: rotate(360deg);
+            transition: transform 0.4s ease;
+        }
+
+        .captcha-input {
+            padding-left: 14px;
+            text-align: center;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
         /* Submit Button */
         .btn-submit {
             width: 100%;
@@ -447,6 +532,32 @@ $is_locked = count($_SESSION['login_attempts']) >= $max_attempts;
                     </div>
                 </div>
 
+                <!-- Field Verifikasi Penjumlahan -->
+                <div class="form-group">
+                    <label class="form-label" for="captcha_answer">Verifikasi Manusia (Penjumlahan)</label>
+                    <div class="captcha-row">
+                        <div class="captcha-box" aria-live="polite">
+                            <span class="captcha-question" id="captchaQuestion"><?php echo $captcha_num1 . ' + ' . $captcha_num2 . ' = ?'; ?></span>
+                            <button type="button" class="btn-refresh-captcha" id="btnRefreshCaptcha" onclick="refreshCaptcha()" title="Ganti soal penjumlahan" aria-label="Ganti soal penjumlahan">
+                                <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                            </button>
+                        </div>
+                        <input
+                            type="text"
+                            inputmode="numeric"
+                            pattern="[0-9]*"
+                            id="captcha_answer"
+                            name="captcha_answer"
+                            class="input-control captcha-input"
+                            placeholder="Hasil"
+                            required
+                            maxlength="3"
+                            autocomplete="off"
+                            oninput="this.value = this.value.replace(/[^0-9]/g, '')"
+                        >
+                    </div>
+                </div>
+
                 <!-- Submit Button -->
                 <button type="submit" name="login" class="btn-submit" id="btnLogin">
                     <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
@@ -475,6 +586,42 @@ $is_locked = count($_SESSION['login_attempts']) >= $max_attempts;
             pwdInput.type = 'password';
             eyeIcon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
         }
+    }
+
+    function refreshCaptcha() {
+        const btn = document.getElementById('btnRefreshCaptcha');
+        const questionEl = document.getElementById('captchaQuestion');
+        const answerInput = document.getElementById('captcha_answer');
+        if (!btn || !questionEl) return;
+
+        btn.disabled = true;
+        btn.classList.add('spinning');
+
+        fetch('login_view.php?refresh_captcha=1', {
+            method: 'GET',
+            credentials: 'same-origin',
+            cache: 'no-store'
+        })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data && typeof data.num1 !== 'undefined' && typeof data.num2 !== 'undefined') {
+                    questionEl.textContent = data.num1 + ' + ' + data.num2 + ' = ?';
+                    if (answerInput) {
+                        answerInput.value = '';
+                        answerInput.focus();
+                    }
+                }
+            })
+            .catch(function() {
+                // Fallback muat ulang halaman jika gagal fetch
+                window.location.reload();
+            })
+            .finally(function() {
+                setTimeout(function() {
+                    btn.classList.remove('spinning');
+                    btn.disabled = false;
+                }, 400);
+            });
     }
 
     function handleLoginSubmit(e) {
